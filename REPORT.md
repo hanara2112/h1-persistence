@@ -1,95 +1,62 @@
-# Can the longest persistence interval identify a noisy circle?
+# Circle vs Disk with Persistent Homology
 
-Does the longest $H_1$ interval distinguish a noisy circle from a filled disk?
-We expect a dominant interval for the clean circle, weaker separation under
-noise, and more consistent results with denser sampling.
+## Abstract
+
+Does the longest H1 persistence separate a sampled circle from a filled disk? We compute Vietoris–Rips persistence with Ripser, take the longest loop lifetime as the score, and compare paired clouds under Gaussian noise and different sample sizes. The score separates the shapes with no noise and under mild noise, and becomes steadier with more points. At noise as large as the radius the gap collapses; a later rise in persistence is shared by both shapes and mostly tracks cloud spread, not recovery of the original hole.
+
+## Background
+
+A circle has a hole; a filled disk does not. Persistent homology records loop lifetimes in a point cloud across distance scales [1, 2]. Connect two points when they are at most distance `r` apart, and fill a triangle when all three edges exist (Vietoris–Rips). As `r` grows, a loop born at `b` and filled at `d` has persistence `d − b`. The H1 diagram is the set of points `(b, d)`.
+
+For a dense unit circle the longest bar should approach `√3 ≈ 1.73` [3]; for a disk it should stay short. Ripser computes the diagrams [4]; Persim plots them and compares them with bottleneck distance [5]. The score used below is the longest finite H1 persistence.
 
 ## Method
 
-Ripser computes Vietoris–Rips persistence; Persim plots and compares diagrams.
-A simplex appears when all its pairwise distances are at most the threshold.
-As this threshold grows, $H_0$ tracks components and $H_1$ tracks loops.
-A feature born at $b$ and dying at $d$ has persistence $d-b$ [1, 2].
+We drew `n` uniform angles. Circle points lie on the unit circle; disk points reuse those angles with radii `√U` (`U` uniform on `[0,1]`) so the disk is uniform by area. One standard Gaussian noise array per seed gives noisy clouds as clean points plus `σ` times that array, so comparisons within a seed are paired.
 
-We record the two longest intervals, their difference (dominance gap), and
-the number of intervals. Many intervals may come from small sampling gaps.
-Bottleneck distance
-minimizes the largest $L_\infty$ matching cost, allowing diagonal matches [4].
-Each noisy diagram is compared with its own clean reference.
+Ripser used Euclidean distance, H0/H1, coefficients mod 2, and no cutoff or subsampling [4]. From each H1 diagram we recorded the longest persistence, the second-longest, and their difference (dominance gap), plus bottleneck distance to that trial’s clean diagram [5]. For the rise at high noise we also divided longest persistence by RMS radius.
 
-We sample unit-circle angles uniformly and scale radii by $\sqrt{U}$,
-$U\sim\mathrm{Uniform}(0,1)$, for a uniform-area disk. Noise is $\sigma Z$,
-with independent standard Gaussian coordinates. Shapes share angles and noise
-within each seed; scaling the same noise array across levels gives paired trials.
-
-| Setting | Value |
-|---|---|
-| Noise study | 100 points; noise SD 0, 0.1, 0.3, 0.5, 1.0 |
-| Repeats | Seeds 42–51; two shapes; 100 clouds |
-| Ripser | Euclidean distance, H0/H1, coefficients modulo 2, no cutoff or subsampling [3] |
-| Density study | 30, 100, 300 points at noise 0.1; both shapes and all 10 seeds |
-| Summaries | Mean ± sample SD across seeds, not confidence intervals |
-
-To check scale, we divide the longest persistence by RMS radius,
-$\sqrt{n^{-1}\sum_i\lVert x_i-\bar{x}\rVert^2}$.
+Noise runs: `n = 100`, `σ = 0, 0.1, 0.3, 0.5, 1.0`, seeds 42–51, both shapes. Density runs: `σ = 0.1`, `n = 30, 100, 300`, same seeds; Ripser timed three times per cloud (median kept). Values below are mean ± sample SD across seeds.
 
 ## Results
 
 ### Clean shapes
 
-Mean longest persistence is 1.421 ± 0.045 for the circle and 0.212 ± 0.040 for
-the disk; the circle is larger in all 10 pairs. Mean dominance gaps are 1.421
-and 0.054, respectively, consistent with one strong circle feature and shorter
-features from disk sampling gaps. The figure shows seed 42 on shared axes.
+Without noise the circle’s longest H1 persistence is 1.421 ± 0.045 and the disk’s is 0.212 ± 0.040. The circle is larger in all 10 pairs. The circle’s dominance gap equals its longest bar (1.421); the disk’s is only 0.054. So the clean circle shows one dominant loop, while the disk shows only short features. The circle value sits below `√3 ≈ 1.73`, as expected for a finite sample of 100 points [3].
 
 ![Clean circle and disk with persistence diagrams](results/01_clean_shapes.png)
 
 ### Noise
 
-For seed 42, longest persistence falls from 1.350 without noise to 0.289 at
-noise 0.5, then rises to 0.424 at noise 1.0. The second-longest interval at
-noise 1.0 is 0.418, so the leading feature barely stands out.
+As Gaussian noise increases, the circle’s longest H1 falls sharply and the gap to the disk closes:
+
+| Noise σ | Circle longest | Disk longest |
+|---|---|---|
+| 0.0 | 1.421 ± 0.045 | 0.212 ± 0.040 |
+| 0.1 | 1.119 ± 0.069 | 0.195 ± 0.038 |
+| 0.3 | 0.461 ± 0.068 | 0.185 ± 0.029 |
+| 0.5 | 0.285 ± 0.068 | 0.190 ± 0.053 |
+| 1.0 | 0.375 ± 0.076 | 0.352 ± 0.053 |
 
 ![Circle clouds and diagrams across noise levels, seed 42](results/02_circle_noise_examples.png)
 
-| Noise | Circle longest, mean ± SD | Disk longest, mean ± SD | Circle larger in paired trials |
-|---|---|---|---|
-| 0.0 | 1.421 ± 0.045 | 0.212 ± 0.040 | 10/10 |
-| 0.1 | 1.119 ± 0.069 | 0.195 ± 0.038 | 10/10 |
-| 0.3 | 0.461 ± 0.068 | 0.185 ± 0.029 | 10/10 |
-| 0.5 | 0.285 ± 0.068 | 0.190 ± 0.053 | 9/10 |
-| 1.0 | 0.375 ± 0.076 | 0.352 ± 0.053 | 6/10 |
-
-Both shapes show a high-noise increase. At noise 1.0 their mean persistence
-values are close, as are their dominance gaps: 0.082 for the circle and 0.075
-for the disk. The paired counts describe these samples, not classification
-accuracy.
-
 ![Longest persistence and dominance gap](results/03_noise_summary.png)
 
-Circle persistence rises from noise 0.5 to 1.0 in 10/10 trials, with mean change
-+0.090. After dividing by RMS radius, it rises in only 3/10 trials, with mean
-relative change −0.016. Spatial spread may contribute to the rebound, but this
-does not explain the increase fully or show that the original loop survived.
+Through σ = 0.3 the circle remains larger in every paired seed; at σ = 0.5 in 9/10; at σ = 1.0 in only 6/10. At that highest noise the means (0.375 vs 0.352) and dominance gaps (0.082 vs 0.075) are nearly the same, so longest persistence no longer separates the shapes.
 
-Mean circle bottleneck distance reaches 0.711 at noise 0.3–0.5, then falls to
-0.667 at noise 1.0. A feature can match the diagonal at half its persistence
-[4], so the plateau near half the clean longest persistence, or the later
-decrease, need not indicate recovery. Circle and disk use different clean
-references, so their curve heights do not directly rank robustness.
+From σ = 0.5 to 1.0 both shapes’ scores rise. For the circle the rise is +0.090 in all 10 seeds, but after dividing by RMS radius it remains in only 3/10. The rebound is therefore better read as a more spread-out cloud than as return of the original hole.
+
+Bottleneck distance from each noisy circle diagram to its clean diagram [5] reaches about 0.711 at σ = 0.3–0.5 and 0.667 at σ = 1.0. That plateau is near half the clean persistence (1.42/2 ≈ 0.71), the cost of matching a feature to the diagonal, which is consistent with loss of the clean long bar rather than recovery of the same loop.
 
 ![Bottleneck distance to each trial's clean reference](results/04_bottleneck.png)
 
-### Sampling density and runtime
+### Density and runtime
 
-We timed Ripser three times for each point cloud and used the median.
-The table shows the mean and SD across seeds; data generation and plotting
-were not timed. At noise 0.1, increasing circle size
-from 30 to 300 raises mean persistence from 0.824 to 1.222 and lowers SD from
-0.204 to 0.056; disk means stay between 0.162 and 0.195. Larger samples took
-longer to process, but three sizes are too few to determine how runtime scales.
+At σ = 0.1, raising `n` from 30 to 300 increases mean circle persistence from 0.824 to 1.222 and reduces SD from 0.204 to 0.056. Disk means stay between 0.162 and 0.195. Denser sampling strengthens and stabilises the circle signal without producing a comparable disk signal.
 
-| Points | Circle time, ms ± SD | Disk time, ms ± SD |
+Computation time grows with `n` (about 40 ms for a 300-point circle here):
+
+| Points | Circle time (ms) | Disk time (ms) |
 |---|---|---|
 | 30 | 0.177 ± 0.008 | 0.160 ± 0.006 |
 | 100 | 1.826 ± 0.283 | 1.019 ± 0.050 |
@@ -97,22 +64,14 @@ longer to process, but three sizes are too few to determine how runtime scales.
 
 ![Runtime and persistence by sample size](results/05_density_runtime.png)
 
-## Evaluation and conclusion
+## Conclusion
 
-Ripser computes the diagrams from a point array, and Persim plots and compares
-them directly. The harder part is interpreting the result: persistence depends
-on scale, and a long interval alone does not show that the original loop survived.
-
-The shapes separate clearly at low noise, but much less at noise 1.0; the
-rebound does not show recovery. We tested only two synthetic shapes,
-Gaussian noise, and small clouds. We did not measure memory use or compare
-other tools. Further work could locate the loops behind the intervals, test
-detection thresholds on new samples, and examine other noise patterns and larger clouds,
-including Ripser's subsampling option [3].
+The numbers above support the abstract summary. This report only uses paired comparisons, so it does not say whether the same score can flag new circles while keeping false alarms on disks under control. That is taken up in [DETECTION_REPORT.md](DETECTION_REPORT.md).
 
 ## References
 
-1. Tralie, Saul, and Bar-On (2018). [Ripser.py: A Lean Persistent Homology Library for Python](https://joss.theoj.org/papers/10.21105/joss.00925).
-2. Bauer (2021). [Ripser: efficient computation of Vietoris–Rips persistence barcodes](https://arxiv.org/abs/1908.02518).
-3. [Ripser API documentation](https://ripser.scikit-tda.org/en/latest/reference/stubs/ripser.ripser.html).
-4. [Persim documentation](https://persim.scikit-tda.org/en/latest/) and [bottleneck implementation](https://persim.scikit-tda.org/en/latest/_modules/persim/bottleneck.html).
+1. R. Ghrist. Barcodes: the persistent topology of data. *Bull. AMS* 45(1):61–75, 2008.
+2. H. Edelsbrunner, D. Letscher and A. Zomorodian. Topological persistence and simplification. *Discrete Comput. Geom.* 28:511–533, 2002.
+3. M. Adamaszek and H. Adams. The Vietoris–Rips complexes of a circle. *Pacific J. Math.* 290(1):1–40, 2017.
+4. C. Tralie, N. Saul and R. Bar-On. Ripser.py: a lean persistent homology library for Python. *JOSS* 3(29):925, 2018. [paper](https://joss.theoj.org/papers/10.21105/joss.00925) · [API](https://ripser.scikit-tda.org/en/latest/reference/stubs/ripser.ripser.html)
+5. [Persim documentation](https://persim.scikit-tda.org/en/latest/) (plotting and bottleneck distance)
