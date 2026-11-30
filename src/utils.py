@@ -1,4 +1,4 @@
-"""Small helpers for writing results."""
+"""Save figures, tables, and a small environment.json."""
 
 import json
 import platform
@@ -16,29 +16,21 @@ def results_dir():
     return Path(__file__).resolve().parents[1] / "results"
 
 
-def save_figure(figure, path):
-    figure.savefig(path, dpi=160)
-    plt.close(figure)
+def save_figure(fig, path):
+    fig.savefig(path, dpi=160)
+    plt.close(fig)
 
 
-def save_csv(table, path, decimals=4):
+def save_csv(df, path, decimals=4):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    table.round(decimals).to_csv(path, index=False)
-
-
-def clear_extra_outputs(output_dir, keep):
-    keep = set(keep) | {"environment.json"}
-    for path in Path(output_dir).iterdir():
-        if path.is_file() and path.name not in keep and path.suffix in {".csv", ".png"}:
-            path.unlink()
+    df.round(decimals).to_csv(path, index=False)
 
 
 def save_environment(output_dir, settings, extra=None):
     info = {
         "python": platform.python_version(),
         "platform": platform.platform(),
-        "machine": platform.machine(),
         "packages": {name: version(name) for name in PACKAGES},
         "settings": settings,
     }

@@ -1,4 +1,4 @@
-"""Ripser diagrams and the H1 numbers we report."""
+"""Ripser diagrams and H1 summary."""
 
 import numpy as np
 from ripser import ripser
@@ -9,7 +9,6 @@ def compute_diagrams(points):
 
 
 def h1_summary(h1):
-    """Longest / second H1 lifetimes; 0 if that bar is missing."""
     finite = h1[np.isfinite(h1).all(axis=1)]
     lifetimes = np.sort(finite[:, 1] - finite[:, 0])[::-1]
     longest = lifetimes[0] if len(lifetimes) else 0.0

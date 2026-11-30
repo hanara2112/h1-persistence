@@ -1,530 +1,187 @@
 \documentclass[11pt,a4paper]{article}
 
-\usepackage[margin=2.4cm]{geometry}
+\usepackage[margin=2.5cm]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage{amsmath,amssymb}
-\usepackage{booktabs}
 \usepackage{graphicx}
-\usepackage{xcolor}
-\usepackage{listings}
 \usepackage{enumitem}
 \usepackage{caption}
 \usepackage{float}
 \usepackage[hidelinks]{hyperref}
 
 \graphicspath{{../results/}{../results/hole_detection/}}
-\setlist{itemsep=1pt,topsep=3pt}
+\setlist[enumerate]{itemsep=3pt,topsep=4pt,leftmargin=*}
+\setlist[itemize]{itemsep=2pt,topsep=3pt,leftmargin=*}
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{5pt}
-\captionsetup{font=small,labelfont=bf}
-
-\definecolor{codebg}{RGB}{247,247,250}
-\lstset{
-  language=Python, basicstyle=\ttfamily\footnotesize,
-  keywordstyle=\color[RGB]{0,70,160}\bfseries,
-  commentstyle=\color[RGB]{110,120,110}\itshape,
-  stringstyle=\color[RGB]{160,60,0},
-  backgroundcolor=\color{codebg}, frame=single, rulecolor=\color{black!15},
-  breaklines=true, columns=fullflexible, keepspaces=true,
-  showstringspaces=false, aboveskip=6pt, belowskip=4pt
-}
+\setlength{\parskip}{7pt}
+\captionsetup{font=small,labelfont=bf,skip=4pt}
 
 \newcommand{\code}[1]{\texttt{#1}}
-\newcommand{\VR}{\mathrm{VR}}
-\newcommand{\dB}{d_{\mathrm{B}}}
 
-\title{\vspace{-1.6cm}\Large\textbf{Can Persistent Homology Tell a Noisy Circle from a Disk?}\\[3pt]
-\large An introduction to Ripser and Persim}
-\author{Aryaman Bahl}
+\title{\vspace{-1.4cm}
+\Large\textbf{Circle vs Disk with Ripser and Persim}\\[4pt]
+\large Software Verification --- tool evaluation}
+\author{Aryaman Bahl\\[2pt]
+\normalsize Ripser \texttt{0.6.15}, Persim \texttt{0.4.1}}
 \date{}
 
 \begin{document}
 \maketitle
-\vspace{-1.2cm}
+\vspace{-1.0cm}
 
 \begin{abstract}
-\noindent Persistent homology summarises the shape of a point cloud by tracking
-loops and other holes across all distance scales. We use \code{ripser} to compute
-these summaries and \code{persim} to plot and compare them, on the simplest test
-case: a circle, which has one hole, and a filled disk, which has none. Without
-noise, the circle's longest loop lasts about seven times longer than the disk's.
-Gaussian noise shrinks this difference until, at noise as large as the radius,
-the two shapes cannot be told apart. A detector calibrated on disks finds the
-circle almost always up to noise $0.3$ with false positives near 5\%, and fails
-at noise $0.5$ and above.
+\noindent
+Assignment: evaluate Ripser and Persim on Vietoris--Rips persistent homology.
+Question: does the longest finite $H_1$ interval separate a sampled circle from
+a filled disk under Gaussian noise, and can that score detect a circle at a
+controlled false-positive rate?
 \end{abstract}
 
+\vspace{0.1cm}
 \tableofcontents
+\newpage
 
-%======================================================================
-\section{Question}
-%======================================================================
+%----------------------------------------------------------------------
+\section{Background and tools}
+%----------------------------------------------------------------------
 
-A point cloud is a finite set of points; on its own it has no holes. Topological
-data analysis (TDA) asks whether the shape the points were sampled from has
-holes, and how sure we can be \cite{carlsson2009,ghrist2008}. We test this on a
-circle against a filled disk and ask three questions:
+A point cloud has no topology by itself. Vietoris--Rips builds a complex by
+connecting points at distance at most $r$, and filling simplices when all edges
+are present. As $r$ increases, homology features are born and die.
+Persistence of an interval is death minus birth.
+$H_0$ records components; $H_1$ records loops.
+In the persistence diagram, a long loop is a point far from the diagonal.
+
+For a dense sample of the unit circle, the longest $H_1$ bar approaches
+$\sqrt3$. For a filled disk it should stay short.
+
+\textbf{Ripser} computes the diagrams (here: Euclidean metric, maxdim~$1$,
+coefficients mod~$2$, no cutoff).
+\textbf{Persim} plots diagrams and computes bottleneck distance between them.
+Score used below: longest finite $H_1$ lifetime (0 if empty).
+
+Data: $n$ points on the unit circle, or in the disk with radii $\sqrt U$ (uniform
+by area). One shared Gaussian noise array per seed; noisy cloud $=$
+clean~$+\sigma\cdot$noise (paired within a seed).
+
+Code: \code{python src/analysis.py}, then \code{python src/hole\_detection.py}.
+
+%----------------------------------------------------------------------
+\section{Step 1 --- Clean circle vs clean disk}
+%----------------------------------------------------------------------
+
+Compute diagrams for both shapes with $\sigma=0$.
+
+The circle produces one dominant $H_1$ bar.
+The disk produces only short $H_1$ bars.
+So the longest-persistence score separates the two shapes when there is no noise.
+With finite $n$ the circle bar is below $\sqrt3$; that is expected.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.48\textwidth]{01_clean_shapes.png}
+\caption{Clean samples and diagrams: long $H_1$ for the circle only.}
+\end{figure}
+
+%----------------------------------------------------------------------
+\section{Step 2 --- Effect of Gaussian noise}
+%----------------------------------------------------------------------
+
+Repeat with the same seeds at several noise levels $\sigma$.
+
+As $\sigma$ increases, the circle's longest $H_1$ decreases and approaches the
+disk.
+At low and moderate $\sigma$ the circle still has larger persistence in every
+paired seed.
+At high $\sigma$ (order of the radius) the two scores are similar and the
+ordering is no longer reliable.
+
+Both scores can increase again at the highest $\sigma$.
+That is not return of the geometric hole: after normalising by RMS radius the
+increase often disappears, and bottleneck distance to the clean circle saturates
+near half the clean persistence (cost of matching a feature to the diagonal).
+
+Conclusion of this step: longest $H_1$ is stable under mild noise and fails when
+noise fills the hole.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\textwidth]{02_circle_noise_examples.png}
+\caption{Circle and diagrams as $\sigma$ increases.}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{03_noise_summary.png}
+\caption{Mean longest $H_1$ and dominance gap vs $\sigma$.}
+\end{figure}
+
+%----------------------------------------------------------------------
+\section{Step 3 --- Sample size}
+%----------------------------------------------------------------------
+
+Fix mild noise and vary $n$.
+
+Larger $n$ increases and stabilises the circle's longest $H_1$ (smaller gaps on
+the ring $\Rightarrow$ earlier birth).
+Disk persistence stays short.
+Ripser runtime increases with $n$.
+
+So denser sampling strengthens the true loop without creating a false disk loop.
+
+%----------------------------------------------------------------------
+\section{Step 4 --- Detection with controlled FPR}
+%----------------------------------------------------------------------
+
+Paired comparisons do not define a classifier on a new cloud.
+For detection: for each $(n,\sigma)$,
+\begin{enumerate}
+\item draw many disk scores (null);
+\item set threshold to an upper order statistic targeting false-positive rate
+      $\alpha\approx5\%$ under exchangeability with that null;
+\item test independent disks (empirical FPR) and circles (detection rate).
+\end{enumerate}
+Also report ROC-AUC on raw scores (threshold-free ranking).
+
+At low $\sigma$, detection is high and FPR stays near the nominal level.
+At intermediate $\sigma$, detection depends on $n$: too few points and many
+circles fall below the threshold.
+At high $\sigma$, detection fails.
+AUC can remain above $1/2$ while thresholded detection is poor: circles often
+rank above disks but do not clear the null cut.
+High noise also raises disk scores, which raises the threshold and lowers
+detection further.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{detection_metrics.png}
+\caption{FPR, detection rate, and ROC-AUC vs noise for several $n$.}
+\end{figure}
+
+Limitation: the threshold assumes a disk null at the same $n$ and $\sigma$.
+Observed FPR varies around the nominal $5\%$ across conditions.
+
+%----------------------------------------------------------------------
+\section{Summary}
+%----------------------------------------------------------------------
 
 \begin{enumerate}
-\item Does the longest loop feature separate the clean shapes?
-\item How does Gaussian noise change that separation?
-\item Given a false-positive budget of 5\%, how often can we detect the circle?
+\item Longest $H_1$ from Ripser separates circle from disk on clean data.
+\item Mild noise preserves separation; noise of size $\sim$radius does not.
+\item Increasing $n$ improves the circle estimate; the disk remains short.
+\item A null-calibrated threshold gives a detector with approximate FPR control
+      while the null still matches the data.
+\item Ripser provides the diagrams; Persim provides plots and bottleneck
+      comparison.
 \end{enumerate}
 
-%======================================================================
-\section{Background}
-%======================================================================
-
-\subsection{From points to a shape}
-
-Connect two points when they are within distance $r$ of each other, and fill in a
-triangle when all three of its sides are at most $r$. The result is the
-\emph{Vietoris--Rips complex} $\VR_r(X)$: a collection of points, edges and
-triangles. Formally, a set of points $\sigma$ is included when its diameter is at
-most $r$.
-
-Small $r$ gives isolated points; large $r$ fills everything in. Somewhere in
-between, points sampled from a circle form a ring with a hole in the middle.
-
-\subsection{Persistence: tracking holes across scales}
-
-Rather than choosing one $r$, we let $r$ grow from $0$ and record when each
-feature appears (its \emph{birth} $b$) and when it is filled in (its \emph{death}
-$d$) \cite{edelsbrunner2002,zomorodian2005}. Features are grouped by dimension:
-$H_0$ tracks connected components and $H_1$ tracks loops. A feature's
-\emph{persistence} is $d-b$.
-
-Each feature is a point $(b,d)$ in a \emph{persistence diagram}. Points far above
-the diagonal $d=b$ persist over many scales and indicate real structure; points
-near it are short-lived and usually come from sampling noise.
-
-\textbf{Example.} For the four corners of a unit square, the sides (length 1)
-close a loop at $r=1$, and the diagonals (length $\sqrt2$) fill it at
-$r=\sqrt2$. The $H_1$ diagram is the single point $(1,\sqrt2)$.
-
-\textbf{What to expect for a circle.} For a dense sample of the unit circle, the
-loop dies once the complex contains a triangle surrounding the centre; the
-smallest is the inscribed equilateral triangle, with side $\sqrt3\approx1.73$
-\cite{adamaszek2017}. The loop is born at about the largest gap between
-neighbouring points, which shrinks as the sample grows. So the circle's
-persistence should approach $\sqrt3$ from below.
-
-\subsection{Comparing diagrams and stability}
-
-The \emph{bottleneck distance} $\dB$ between two diagrams is the smallest possible
-worst-case move needed to match their points, where any point may instead be
-matched to the diagonal. Sending $(b,d)$ to the diagonal costs $(d-b)/2$.
-
-The \emph{stability theorem} \cite{cohensteiner2007,chazal2009} guarantees that
-small changes in the data give small changes in the diagram. If every point moves
-by at most $\varepsilon$, then
-\[
-\dB\big(\text{diagram before},\ \text{diagram after}\big)\le 2\varepsilon .
-\]
-This is the reason persistence can be trusted under mild noise. Gaussian noise has
-no maximum, so the bound is a worst case rather than a prediction.
-
-%======================================================================
-\section{Tools}
-%======================================================================
-
-\textbf{Ripser} computes Vietoris--Rips persistence quickly by working with
-cohomology and avoiding most of the matrix reduction \cite{bauer2021,tralie2018}.
-\textbf{Persim} plots diagrams and computes distances between them
-\cite{persimdocs}. The whole computation is a few lines:
-
-\begin{lstlisting}
-from ripser import ripser
-from persim import bottleneck, plot_diagrams
-
-diagrams = ripser(points, maxdim=1)["dgms"]     # [H0 diagram, H1 diagram], rows = (birth, death)
-plot_diagrams(diagrams, show=True)
-distance = bottleneck(clean_diagrams[1], diagrams[1])
-\end{lstlisting}
-
-We use Euclidean distance, homology up to $H_1$, coefficients modulo 2 (Ripser's
-default), and no distance cutoff or subsampling \cite{ripserdocs}.
-
-%======================================================================
-\section{Method}
-%======================================================================
-
-\subsection{Data}
-
-Circle points use uniform random angles. Disk points use the same angles with
-radius $\sqrt U$, $U\sim\mathrm{Uniform}(0,1)$; the square root is needed because
-area grows with $r^2$, so plain $U$ would crowd points at the centre. Each seed
-draws one standard Gaussian noise array, which is scaled by every noise level
-$\sigma$. Trials are therefore \emph{paired}: within a seed, only $\sigma$ and the
-shape change. From \code{src/analysis.py}:
-
-\begin{lstlisting}
-def make_samples(n_points, seed):
-    rng = np.random.default_rng(seed)
-    angles = rng.uniform(0, 2 * np.pi, n_points)
-    circle = np.column_stack([np.cos(angles), np.sin(angles)])
-    noise = rng.standard_normal(circle.shape)
-    radius = np.sqrt(rng.uniform(0, 1, n_points))
-    disk = radius[:, None] * circle
-    return {"circle": circle, "disk": disk}, noise
-
-points = samples[shape] + level * noise          # one noisy cloud
-\end{lstlisting}
-
-\subsection{Scores}
-
-From each $H_1$ diagram we record the longest persistence, the second-longest,
-and their difference, the \emph{dominance gap}. A circle should give one long bar
-and a large gap; noise gives several short bars of similar length.
-
-\begin{lstlisting}
-def h1_summary(h1):
-    finite = h1[np.isfinite(h1).all(axis=1)]
-    lifetimes = np.sort(finite[:, 1] - finite[:, 0])[::-1]
-    longest = lifetimes[0] if len(lifetimes) else 0.0
-    second = lifetimes[1] if len(lifetimes) > 1 else 0.0
-    return {"max_H1_persistence": longest, "dominance_gap": longest - second, ...}
-\end{lstlisting}
-
-We also record the bottleneck distance from each noisy diagram to its own clean
-diagram.
-
-\subsection{Experiments}
-
-\begin{center}
-\small
-\begin{tabular}{@{}lll@{}}
-\toprule
-Experiment & Setting & Repeats\\
-\midrule
-Noise & 100 points, $\sigma\in\{0,0.1,0.3,0.5,1.0\}$ & seeds 42--51, both shapes\\
-Density and runtime & 30, 100, 300 points at $\sigma=0.1$ & 10 seeds; median of 3 timings\\
-Detection & 30, 100, 300 points $\times$ the five $\sigma$ & 199 + 200 + 200 clouds per setting\\
-\bottomrule
-\end{tabular}
-\end{center}
-
-\subsection{Detection rule}
-
-For each setting we simulate $m=199$ disks, sort their scores, and use the
-$k$-th smallest as a threshold, with
-\[
-k=\lceil (m+1)(1-\alpha)\rceil = \lceil 200\times0.95\rceil = 190 .
-\]
-A new cloud is called a circle only if its score is strictly above the threshold.
-If the new disk is exchangeable with the calibration disks, it lands above the
-threshold with probability $(m+1-k)/(m+1)=10/200=5\%$ \cite{angelopoulos2021}.
-From \code{src/hole\_detection.py}:
-
-\begin{lstlisting}
-def null_threshold(scores, alpha=0.05):
-    rank = ceil((len(scores) + 1) * (1 - alpha))
-    return float(np.sort(scores)[rank - 1])
-
-detected = test_scores > threshold
-\end{lstlisting}
-
-We then score 200 new disks and 200 new circles, all with unused seeds, and
-report:
-\begin{itemize}
-\item \textbf{false-positive rate (FPR):} the fraction of new disks flagged;
-\item \textbf{detection rate:} the fraction of new circles flagged, each with an
-  exact 95\% Clopper--Pearson interval \cite{clopper1934};
-\item \textbf{ROC-AUC:} the probability that a random circle scores above a random
-  disk, which does not depend on any threshold \cite{sklearnroc}.
-\end{itemize}
-
-%======================================================================
-\section{Results}
-%======================================================================
-
-\subsection{Clean shapes}
-
-The circle's longest $H_1$ persistence is $1.421\pm0.045$ and the disk's is
-$0.212\pm0.040$ (mean $\pm$ SD over 10 seeds). The circle is larger in all 10
-pairs. Its dominance gap equals its longest persistence ($1.421$), because the
-second-longest bar is absent or negligible; the disk's gap is only $0.054$.
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.5\textwidth]{01_clean_shapes.png}
-\caption{Clean circle and disk (seed 42). The circle's single $H_1$ point is far
-from the diagonal; the disk's $H_1$ points stay close to it.}
-\end{figure}
-
-\textbf{Interpretation.} This matches the theory: $1.42$ is below the dense-sample
-limit $\sqrt3\approx1.73$ because, with 100 random points, the loop is born at a
-positive gap size. With 300 points it reaches $1.60$.
-
-\subsection{Effect of noise}
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=\textwidth]{02_circle_noise_examples.png}
-\caption{One circle as noise increases (seed 42). Top: points. Bottom: $H_0$
-and $H_1$ diagrams.}
-\end{figure}
-
-\begin{table}[H]
-\centering
-\small
-\begin{tabular}{@{}cccc@{}}
-\toprule
-Noise $\sigma$ & Circle, longest $H_1$ & Disk, longest $H_1$ & Circle larger\\
-\midrule
-0.0 & $1.421\pm0.045$ & $0.212\pm0.040$ & 10/10\\
-0.1 & $1.119\pm0.069$ & $0.195\pm0.038$ & 10/10\\
-0.3 & $0.461\pm0.068$ & $0.185\pm0.029$ & 10/10\\
-0.5 & $0.285\pm0.068$ & $0.190\pm0.053$ & 9/10\\
-1.0 & $0.375\pm0.076$ & $0.352\pm0.053$ & 6/10\\
-\bottomrule
-\end{tabular}
-\caption{Longest $H_1$ persistence, mean $\pm$ SD over 10 paired seeds.}
-\end{table}
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.8\textwidth]{03_noise_summary.png}
-\caption{Longest persistence (left) and dominance gap (right) against noise.}
-\end{figure}
-
-\textbf{Interpretation.}\nopagebreak
-\begin{itemize}
-\item \textbf{$\sigma\le0.1$:} the loop survives clearly, as stability predicts.
-\item \textbf{$\sigma=0.3$:} the loop shrinks to a third of its clean value but still
-  beats the disk in every pair.
-\item \textbf{$\sigma=0.5$:} noisy points land inside the hole and fill it.
-\item \textbf{$\sigma=1.0$:} the noise is as large as the radius, so both clouds are
-  essentially the same Gaussian blob. Their scores and dominance gaps ($0.082$ and
-  $0.075$) are almost equal.
-\end{itemize}
-
-Both shapes' scores \emph{rise} from $\sigma=0.5$ to $1.0$. This is not the loop
-coming back. A wider, sparser cloud has larger accidental loops. After dividing by
-the cloud's RMS radius, the circle's score rises in only 3 of 10 trials.
-
-The circle's bottleneck distance to its clean diagram levels off at $0.711$ for
-$\sigma=0.3$--$0.5$. That is almost exactly the cost of deleting the clean loop,
-$1.42/2=0.71$: once the loop is effectively erased, the distance cannot grow
-much further.
-
-\subsection{Sampling density and runtime}
-
-At $\sigma=0.1$, going from 30 to 300 points raises the circle's mean persistence
-from $0.824$ to $1.222$ and lowers its SD from $0.204$ to $0.056$. The disk stays
-between $0.162$ and $0.195$. More points close the gaps, so the loop is born
-earlier and the estimate becomes more stable \cite{niyogi2008}.
-
-\begin{center}
-\small
-\begin{tabular}{@{}ccc@{}}
-\toprule
-Points & Circle time (ms) & Disk time (ms)\\
-\midrule
-30 & $0.18\pm0.01$ & $0.16\pm0.01$\\
-100 & $1.83\pm0.28$ & $1.02\pm0.05$\\
-300 & $40.1\pm6.7$ & $10.8\pm0.7$\\
-\bottomrule
-\end{tabular}
-\end{center}
-
-Runtime grows quickly because the number of possible triangles grows like $n^3$.
-Three sample sizes are too few to estimate the exact growth rate.
-
-\subsection{Detection}
-
-\begin{table}[H]
-\centering
-\small
-\begin{tabular}{@{}c ccc ccc@{}}
-\toprule
-& \multicolumn{3}{c}{Detection rate} & \multicolumn{3}{c}{ROC-AUC}\\
-\cmidrule(lr){2-4}\cmidrule(lr){5-7}
-Noise & $n=30$ & $n=100$ & $n=300$ & $n=30$ & $n=100$ & $n=300$\\
-\midrule
-0.0 & 99.5\% & 100\% & 100\% & 0.999 & 1.000 & 1.000\\
-0.1 & 97.5\% & 100\% & 100\% & 0.992 & 1.000 & 1.000\\
-0.3 & 61.5\% & 97.5\% & 99.0\% & 0.857 & 0.989 & 0.999\\
-0.5 & 22.5\% & 35.5\% & 21.5\% & 0.736 & 0.823 & 0.826\\
-1.0 & 17.0\% & 4.5\% & 8.5\% & 0.565 & 0.609 & 0.611\\
-\bottomrule
-\end{tabular}
-\caption{Held-out detection rate and ROC-AUC. False-positive rates ranged from
-3.5\% to 9.0\% across all 15 settings.}
-\end{table}
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=\textwidth]{detection_metrics.png}
-\caption{False-positive rate, detection rate (with 95\% exact intervals) and
-ROC-AUC.}
-\end{figure}
-
-\textbf{Interpretation.}\nopagebreak
-\begin{itemize}
-\item Detection is near perfect up to $\sigma=0.1$ for every sample size, and up to
-  $\sigma=0.3$ with 100 or more points.
-\item At $\sigma=0.5$, AUC is about $0.82$, yet only 22--36\% of circles are
-  detected. Circles usually \emph{rank} above disks, but most do not clear a
-  threshold strict enough to keep false positives at 5\%.
-\item At $\sigma=1.0$, disk scores rise too, so the threshold rises (from $0.31$ to
-  $0.51$ for 100 points) and detection collapses even though circle scores went
-  up.
-\item False-positive rates stayed near the 5\% target. The highest, 9.0\% (95\%
-  interval 5.4--13.9\%), shows that the 5\% holds on average, not for every single
-  threshold.
-\end{itemize}
-
-%======================================================================
-\section{Discussion}
-%======================================================================
-
-\subsection{What we learned about the tools}
-
-Ripser and Persim are easy to use: a point array goes in and diagrams come out,
-and plotting and distances take one line each. The hard part is interpretation.
-Persistence is measured in distance units, so its meaning depends on the scale of
-the data, and a long bar alone does not show which loop it is or whether it is
-the original one.
-
-\subsection{How the field handles these problems}
-
-Each limitation we met has a standard remedy, which would be the natural next
-step:
-\begin{itemize}
-\item \textbf{Significance without a disk model.} Bootstrap confidence bands mark
-  the region near the diagonal that cannot be distinguished from noise
-  \cite{fasy2014,chazal2018}.
-\item \textbf{Scale.} The ratio death/birth does not change when the data are
-  rescaled, and its null distribution is nearly universal
-  \cite{bobrowski2023}.
-\item \textbf{Noise and outliers.} Distance-to-measure (DTM) filtrations average
-  over nearby points, so stray points matter less \cite{chazal2011,anai2019}.
-  These are available in GUDHI \cite{gudhidocs}.
-\item \textbf{Which loop?} Ripser's \code{do\_cocycles=True} returns a
-  representative for each feature \cite{desilva2011}.
-\end{itemize}
-
-\subsection{Limitations}
-
-We tested two synthetic shapes, Gaussian noise and at most 300 points. The
-detection thresholds assume a known radius, noise level, sample size and null
-shape, and each setting used a single calibration set. We did not measure memory
-or compare other packages.
-
-%======================================================================
-\section{Conclusion}
-%======================================================================
-
-The longest $H_1$ persistence is a good circle-versus-disk signal at low noise,
-and the numbers agree with theory: clean values approach $\sqrt3$, and small noise
-causes small changes. Once the noise reaches half the radius, points fill the hole
-and the signal is lost; more points do not bring it back. Ripser and Persim make
-the computation simple; interpreting it correctly is where the theory of
-stability and significance is needed.
-
-%======================================================================
-\appendix
-\section{Reproducing and live demos}
-%======================================================================
-
-\textbf{Reproduce.} From the repository root, with Python 3.11:
-\begin{lstlisting}[language=bash]
-pip install -r requirements.txt
-python src/analysis.py          # figures and tables in results/
-python src/hole_detection.py    # detection study in results/hole_detection/
-\end{lstlisting}
-
-\textbf{Demo 1: the square.} Predict the answer before running it.
-\begin{lstlisting}
-import numpy as np
-from ripser import ripser
-square = np.array([[0, 0], [1, 0], [1, 1], [0, 1]], dtype=float)
-print(ripser(square)["dgms"][1])            # [[1.  1.41421354]]
-\end{lstlisting}
-
-\textbf{Demo 2: the circle approaches $\sqrt3$.}
-\begin{lstlisting}
-for n in [30, 100, 300, 1000]:
-    t = np.random.default_rng(1).uniform(0, 2 * np.pi, n)
-    h1 = ripser(np.column_stack([np.cos(t), np.sin(t)]))["dgms"][1]
-    b, d = h1[np.argmax(h1[:, 1] - h1[:, 0])]
-    print(n, round(b, 3), round(d, 3))      # birth falls toward 0, death stays near 1.73
-\end{lstlisting}
-
-\textbf{Demo 3: stability.} The bottleneck distance never exceeds the largest
-change in any pairwise distance.
-\begin{lstlisting}
-from persim import bottleneck
-from scipy.spatial.distance import pdist
-t = np.random.default_rng(2).uniform(0, 2 * np.pi, 100)
-X = np.column_stack([np.cos(t), np.sin(t)])
-Z = np.random.default_rng(3).standard_normal(X.shape)
-for s in [0.01, 0.1, 0.3]:
-    Y = X + s * Z
-    print(s, bottleneck(ripser(X)["dgms"][1], ripser(Y)["dgms"][1]),
-          np.abs(pdist(X) - pdist(Y)).max())
-\end{lstlisting}
-
-%======================================================================
-\begin{thebibliography}{99}
-%======================================================================
-\addcontentsline{toc}{section}{References}
-\small
-\bibitem{carlsson2009} G.~Carlsson. Topology and data. \emph{Bull.\ AMS}
-  46(2):255--308, 2009.
-\bibitem{ghrist2008} R.~Ghrist. Barcodes: the persistent topology of data.
-  \emph{Bull.\ AMS} 45(1):61--75, 2008.
-\bibitem{edelsbrunner2002} H.~Edelsbrunner, D.~Letscher and A.~Zomorodian.
-  Topological persistence and simplification. \emph{Discrete Comput.\ Geom.}
-  28:511--533, 2002.
-\bibitem{zomorodian2005} A.~Zomorodian and G.~Carlsson. Computing persistent
-  homology. \emph{Discrete Comput.\ Geom.} 33:249--274, 2005.
-\bibitem{adamaszek2017} M.~Adamaszek and H.~Adams. The Vietoris--Rips complexes of
-  a circle. \emph{Pacific J.\ Math.} 290(1):1--40, 2017.
-\bibitem{cohensteiner2007} D.~Cohen-Steiner, H.~Edelsbrunner and J.~Harer.
-  Stability of persistence diagrams. \emph{Discrete Comput.\ Geom.} 37:103--120,
-  2007.
-\bibitem{chazal2009} F.~Chazal, D.~Cohen-Steiner, L.~Guibas, F.~M\'emoli and
-  S.~Oudot. Gromov--Hausdorff stable signatures for shapes using persistence.
-  \emph{Computer Graphics Forum} 28(5):1393--1403, 2009.
-\bibitem{bauer2021} U.~Bauer. Ripser: efficient computation of Vietoris--Rips
-  persistence barcodes. \emph{J.\ Appl.\ Comput.\ Topol.} 5:391--423, 2021.
-\bibitem{tralie2018} C.~Tralie, N.~Saul and R.~Bar-On. Ripser.py: a lean persistent
-  homology library for Python. \emph{J.\ Open Source Software} 3(29):925, 2018.
-\bibitem{niyogi2008} P.~Niyogi, S.~Smale and S.~Weinberger. Finding the homology of
-  submanifolds with high confidence from random samples. \emph{Discrete Comput.\
-  Geom.} 39:419--441, 2008.
-\bibitem{angelopoulos2021} A.~Angelopoulos and S.~Bates. A gentle introduction to
-  conformal prediction and distribution-free uncertainty quantification.
-  arXiv:2107.07511, 2021.
-\bibitem{clopper1934} C.~Clopper and E.~Pearson. The use of confidence or fiducial
-  limits illustrated in the case of the binomial. \emph{Biometrika}
-  26(4):404--413, 1934.
-\bibitem{fasy2014} B.~Fasy, F.~Lecci, A.~Rinaldo, L.~Wasserman, S.~Balakrishnan
-  and A.~Singh. Confidence sets for persistence diagrams. \emph{Ann.\ Statist.}
-  42(6):2301--2339, 2014.
-\bibitem{chazal2018} F.~Chazal, B.~Fasy, F.~Lecci, B.~Michel, A.~Rinaldo and
-  L.~Wasserman. Robust topological inference: distance to a measure and kernel
-  distance. \emph{J.\ Mach.\ Learn.\ Res.} 18(159):1--40, 2018.
-\bibitem{bobrowski2023} O.~Bobrowski and P.~Skraba. A universal null-distribution
-  for topological data analysis. \emph{Scientific Reports} 13:12274, 2023.
-\bibitem{chazal2011} F.~Chazal, D.~Cohen-Steiner and Q.~M\'erigot. Geometric
-  inference for probability measures. \emph{Found.\ Comput.\ Math.}
-  11:733--751, 2011.
-\bibitem{anai2019} H.~Anai, F.~Chazal, M.~Glisse, Y.~Ike, H.~Inakoshi,
-  R.~Tinarrage and Y.~Umeda. DTM-based filtrations. In \emph{Proc.\ SoCG}, LIPIcs
-  129, 2019.
-\bibitem{desilva2011} V.~de Silva, D.~Morozov and M.~Vejdemo-Johansson. Persistent
-  cohomology and circular coordinates. \emph{Discrete Comput.\ Geom.}
-  45:737--759, 2011.
-\bibitem{ripserdocs} Ripser.py documentation. \url{https://ripser.scikit-tda.org}
-\bibitem{persimdocs} Persim documentation. \url{https://persim.scikit-tda.org}
-\bibitem{gudhidocs} The GUDHI Project. GUDHI user and reference manual.
-  \url{https://gudhi.inria.fr/python/latest/}
-\bibitem{sklearnroc} scikit-learn: \code{roc\_auc\_score}.
-  \url{https://scikit-learn.org/stable/modules/generated/sklearn.metrics.roc_auc_score.html}
-\end{thebibliography}
+\textbf{Limits of the evaluation:}
+synthetic 2D geometry; isotropic Gaussian noise; fixed radius; single score
+(longest $H_1$); null requires known $(n,\sigma)$.
+
+\textbf{Possible extensions:}
+other noise models; deformed shapes; other vectorisations (e.g.\ persistence
+images); unknown noise; comparison with another PH library.
 
 \end{document}

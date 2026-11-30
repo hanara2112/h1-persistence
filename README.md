@@ -1,36 +1,36 @@
-# Circle vs disk with Ripser and Persim
+# SV tool evaluation: Ripser and Persim
 
-Does the longest H1 persistence tell a noisy circle from a filled disk?
+**Assignment.** Evaluate Ripser and Persim (TDA) on a simple shape task.
 
-- [REPORT.md](REPORT.md) — main study
-- [DETECTION_REPORT.md](DETECTION_REPORT.md) — detector (~5% FPR)
+- **Tools:** Ripser `0.6.15`, Persim `0.4.1`
+- **Question:** Does longest H1 persistence separate a noisy circle from a filled disk?
+- **Score:** longest finite H1 lifetime (Vietoris–Rips, Euclidean, coefficients mod 2)
 
-**Code**
+## Start here
 
-- `src/analysis.py` — noise / density / runtime experiment
-- `src/hole_detection.py` — threshold detector on held-out clouds
-- `src/sampling.py` — circle, disk, shared Gaussian noise
-- `src/persistence.py` — Ripser diagrams and H1 metrics
-- `src/plotting.py` — figures
-- `src/utils.py` — save csv, figures, environment.json
+1. Read [guide/tda_report.pdf](guide/tda_report.pdf)
+2. Run the scripts below
+3. Optional detail: [REPORT.md](REPORT.md), [DETECTION_REPORT.md](DETECTION_REPORT.md)
 
-**Outputs**
-
-- `results/summary.csv` — noise + density numbers
-- `results/01_clean_shapes.png` — clean circle vs disk
-- `results/02_circle_noise_examples.png` — one circle across σ
-- `results/03_noise_summary.png` — persistence vs noise
-- `results/hole_detection/summary.csv` — FPR, detection, AUC
-- `results/hole_detection/detection_metrics.png` — detection curves
-
-**Run** (Python 3.11+)
+## Run
 
 ```sh
 python3 -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
+source .venv/bin/activate
 pip install -r requirements.txt
-python src/analysis.py
-python src/hole_detection.py
+python src/analysis.py          # → results/
+python src/hole_detection.py    # → results/hole_detection/
 ```
 
-Seeds are fixed; no data download needed.
+Fixed seeds. No data download.
+
+## Repo
+
+- `src/analysis.py` — noise + density / runtime
+- `src/hole_detection.py` — disk-null threshold, FPR, detection
+- `src/sampling.py` — circle, disk, shared noise
+- `src/persistence.py` — Ripser + H1 summary
+- `src/plotting.py` — figures
+- `src/utils.py` — save csv / png / environment.json
+
+Outputs: `results/summary.csv` and three figures; `results/hole_detection/summary.csv` and `detection_metrics.png`.

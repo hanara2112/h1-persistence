@@ -1,7 +1,6 @@
 {
   "python": "3.13.7",
   "platform": "macOS-26.2-arm64-arm-64bit-Mach-O",
-  "machine": "arm64",
   "packages": {
     "numpy": "2.4.6",
     "pandas": "3.1.0",
@@ -32,17 +31,12 @@
       50,
       51
     ],
-    "example_seed": 42,
     "sample_sizes": [
       30,
       100,
       300
     ],
     "benchmark_noise": 0.1,
-    "runtime_repeats": 3,
-    "maxdim": 1,
-    "metric": "euclidean",
-    "coeff": 2,
     "high_noise_raw_rebound": "10/10",
     "high_noise_relative_rebound": "3/10"
   }
