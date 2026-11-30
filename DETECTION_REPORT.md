@@ -34,8 +34,6 @@ Threshold = 190th smallest of the 199 calibration scores (`k = ceil((199 + 1)(1 
 
 ![False-positive rate, detection rate, and ROC-AUC](results/hole_detection/detection_metrics.png)
 
-![Test scores and independently calibrated thresholds](results/hole_detection/scores_and_thresholds.png)
-
 At σ = 0 and 0.1, detection is near 100% for all three `n`, with FPR near 5%. At σ = 0.3, density matters: 100 points give 97.5% detection (95% CI 94.3–99.2%) and 4.5% FPR (2.1–8.4%); 30 points give only 61.5%. At σ = 0.5 and 1.0, detection is weak even at 300 points.
 
 At σ = 0.5, AUC is still about 0.82–0.83 for `n = 100` and 300, but thresholded detection is only 21.5–35.5%: circles often rank higher, yet not high enough to clear the disk-based cut.

@@ -1,6 +1,7 @@
 {
-  "python": "3.11.17",
-  "platform": "macOS-26.2-arm64-arm-64bit",
+  "python": "3.13.7",
+  "platform": "macOS-26.2-arm64-arm-64bit-Mach-O",
+  "machine": "arm64",
   "packages": {
     "numpy": "2.4.6",
     "pandas": "3.1.0",
@@ -36,5 +37,5 @@
     "coeff": 2,
     "distance_cutoff": null
   },
-  "elapsed_seconds": 65.76193108269945
+  "elapsed_seconds": 58.65007537510246
 }

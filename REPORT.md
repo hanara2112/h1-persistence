@@ -48,21 +48,9 @@ From σ = 0.5 to 1.0 both shapes’ scores rise. For the circle the rise is +0.0
 
 Bottleneck distance from each noisy circle diagram to its clean diagram [5] reaches about 0.711 at σ = 0.3–0.5 and 0.667 at σ = 1.0. That plateau is near half the clean persistence (1.42/2 ≈ 0.71), the cost of matching a feature to the diagonal, which is consistent with loss of the clean long bar rather than recovery of the same loop.
 
-![Bottleneck distance to each trial's clean reference](results/04_bottleneck.png)
-
 ### Density and runtime
 
-At σ = 0.1, raising `n` from 30 to 300 increases mean circle persistence from 0.824 to 1.222 and reduces SD from 0.204 to 0.056. Disk means stay between 0.162 and 0.195. Denser sampling strengthens and stabilises the circle signal without producing a comparable disk signal.
-
-Computation time grows with `n` (about 40 ms for a 300-point circle here):
-
-| Points | Circle time (ms) | Disk time (ms) |
-|---|---|---|
-| 30 | 0.177 ± 0.008 | 0.160 ± 0.006 |
-| 100 | 1.826 ± 0.283 | 1.019 ± 0.050 |
-| 300 | 40.053 ± 6.708 | 10.845 ± 0.666 |
-
-![Runtime and persistence by sample size](results/05_density_runtime.png)
+At σ = 0.1, raising `n` from 30 to 300 increases mean circle persistence from 0.824 to 1.222 and reduces SD from 0.204 to 0.056. Disk means stay between 0.162 and 0.195. Denser sampling strengthens and stabilises the circle signal without producing a comparable disk signal. Computation time grows with `n` (about 40 ms for a 300-point circle); see the density rows in `results/summary.csv`.
 
 ## Conclusion
 
