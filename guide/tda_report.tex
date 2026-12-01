@@ -137,24 +137,32 @@ So denser sampling strengthens the circle signal without creating a competing di
 \section{S4: Detection with controlled FPR}
 %----------------------------------------------------------------------
 
-Paired comparisons do not define a classifier on a new cloud.
-For detection, for each $(n,\sigma)$,
-\begin{enumerate}
-\item draw many disk scores (null);
-\item set a threshold to an upper order statistic targeting a false-positive rate
-      of $\alpha\approx5\%$ under exchangeability with that null;
-\item test independent disks (empirical FPR) and circles (detection rate).
-\end{enumerate}
-Also report the ROC-AUC on raw scores (threshold-free ranking).
+Steps~1--3 ask whether the circle score is larger than the disk score in
+paired trials. That does not say what to do with a single new cloud: there is
+no threshold, and no control on how often a disk would be called a circle.
+This step turns the same score into a detector and checks false positives.
 
-At low $\sigma$, detection is high and FPR stays near the nominal level.
-At intermediate $\sigma$, detection depends on $n$: too few points and many
-circles fall below the threshold.
-At high $\sigma$, detection fails.
-AUC can remain above $1/2$ while thresholded detection is poor: circles often
-rank above disks but do not clear the null cut.
-High noise also raises disk scores, which raises the threshold and lowers
-detection further.
+\textbf{Why.} Flag a cloud as a circle only if its longest $H_1$ exceeds a
+cut set from disks alone, aiming for about $5\%$ false positives when the
+null is correct.
+
+\textbf{How.} For each $(n,\sigma)$ separately:
+\begin{enumerate}
+\item score many disks (calibration null);
+\item set the threshold to an upper order statistic of those scores so that,
+      under exchangeability with the null, the false-positive rate is about
+      $\alpha\approx5\%$;
+\item score new independent disks (empirical FPR) and circles (detection rate).
+\end{enumerate}
+Also report ROC-AUC on the raw scores, which ranks circles above disks with
+no fixed threshold.
+
+\textbf{What happens.} At low~$\sigma$, detection is high and FPR stays near
+$5\%$. At intermediate~$\sigma$, detection depends on~$n$: with too few points
+many circles fall below the cut. At high~$\sigma$, detection fails. AUC can
+stay above~$1/2$ even then---circles often still rank above disks---but they
+do not clear the null cut. High noise also raises disk scores, which raises
+the threshold and hurts detection further.
 
 \begin{figure}[H]
 \centering
@@ -186,5 +194,11 @@ synthetic 2D geometry; isotropic Gaussian noise; fixed radius; single score
 \textbf{Possible extensions:}
 other noise models; deformed shapes; other vectorisations (e.g.\ persistence
 images); unknown noise; comparison with another PH library.
+
+This evaluation showed that Ripser and Persim are usable for Vietoris--Rips
+diagrams and bottleneck comparison, and that longest $H_1$ separates circle
+from disk only under mild noise and sufficient~$n$. After this I built
+TopoPerturb, which uses the same tools to compare single-cell CRISPRi
+knockdowns to controls on CausalBench.
 
 \end{document}
