@@ -1,16 +1,14 @@
-# SV tool evaluation: Ripser and Persim
+# Scientific Visualization tool evaluation
 
-**Assignment.** Evaluate Ripser and Persim (TDA) on a simple shape task.
+Tools: Ripser `0.6.15`, Persim `0.4.1`.
 
-- **Tools:** Ripser `0.6.15`, Persim `0.4.1`
-- **Question:** Does longest H1 persistence separate a noisy circle from a filled disk?
-- **Score:** longest finite H1 lifetime (Vietoris–Rips, Euclidean, coefficients mod 2)
+Ripser computes Vietoris–Rips persistence diagrams. Persim plots them and computes bottleneck distance between two diagrams (how far apart their birth–death points are after the best matching, allowing matches to the diagonal).
 
-## Start here
+The main score is longest finite H1 lifetime (0 if none). Dominance gap and bottleneck to the clean diagram are secondary checks.
 
-1. Read [guide/tda_report.pdf](guide/tda_report.pdf)
-2. Run the scripts below
-3. Optional detail: [REPORT.md](REPORT.md), [DETECTION_REPORT.md](DETECTION_REPORT.md)
+That score separates circle from disk when noise is mild. It fails when σ is comparable to the radius. Raising n strengthens the circle bar; the disk bar stays short. For detection, a threshold is set from many disk scores (null) to target about 5% false positives; that only works while new disks look like the null disks at the same (n, σ).
+
+Limits: synthetic 2D geometry; isotropic Gaussian noise; fixed radius; one main score; null needs known (n, σ).
 
 ## Run
 
@@ -18,19 +16,22 @@
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-python src/analysis.py          # → results/
-python src/hole_detection.py    # → results/hole_detection/
+python src/analysis.py         
+python src/hole_detection.py    
 ```
 
 Fixed seeds. No data download.
 
 ## Repo
 
-- `src/analysis.py` — noise + density / runtime
+- `src/analysis.py` — noise and density / runtime
 - `src/hole_detection.py` — disk-null threshold, FPR, detection
 - `src/sampling.py` — circle, disk, shared noise
-- `src/persistence.py` — Ripser + H1 summary
+- `src/persistence.py` — Ripser with H1 summary
 - `src/plotting.py` — figures
 - `src/utils.py` — save csv / png / environment.json
 
-Outputs: `results/summary.csv` and three figures; `results/hole_detection/summary.csv` and `detection_metrics.png`.
+## Docs
+
+- [Ripser](https://ripser.scikit-tda.org/en/latest/)
+- [Persim](https://persim.scikit-tda.org/en/latest/)

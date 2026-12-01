@@ -32,10 +32,11 @@
 
 \begin{abstract}
 \noindent
-Assignment: evaluate Ripser and Persim on Vietoris--Rips persistent homology.
-Question: does the longest finite $H_1$ interval separate a sampled circle from
-a filled disk under Gaussian noise, and can that score detect a circle at a
-controlled false-positive rate?
+This note checks whether Ripser and Persim recover a known shape
+difference from point clouds. A circle has a hole; a filled disk does
+not. The question is whether the longest $H_1$ lifetime from
+Vietoris--Rips persistence separates the two under finite sampling and
+Gaussian noise.
 \end{abstract}
 
 \vspace{0.1cm}
@@ -56,22 +57,25 @@ In the persistence diagram, a long loop is a point far from the diagonal.
 For a dense sample of the unit circle, the longest $H_1$ bar approaches
 $\sqrt3$. For a filled disk it should stay short.
 
-\textbf{Ripser} computes the diagrams (here: Euclidean metric, maxdim~$1$,
-coefficients mod~$2$, no cutoff).
-\textbf{Persim} plots diagrams and computes bottleneck distance between them.
-Score used below: longest finite $H_1$ lifetime (0 if empty).
+\textbf{Ripser} computes the diagrams. Settings: Euclidean metric, homology up
+to dimension~1, coefficients mod~2, and no distance cutoff, so every finite
+death is recorded. \textbf{Persim} plots the diagrams and computes bottleneck
+distance between them.
 
-Data: $n$ points on the unit circle, or in the disk with radii $\sqrt U$ (uniform
-by area). One shared Gaussian noise array per seed; noisy cloud $=$
-clean~$+\sigma\cdot$noise (paired within a seed).
+\textbf{Data.} Draw $n$ points. Circle points lie on the unit circle. Disk
+points reuse the same angles with radii~$\sqrt{U}$ ($U$ uniform on $[0,1]$), so
+the disk is uniform by area. One shared Gaussian noise array per seed gives
+the noisy cloud as $\mathrm{clean}+\sigma\cdot\mathrm{noise}$, so circle and
+disk are paired within a seed.
 
-Code: \code{python src/analysis.py}, then \code{python src/hole\_detection.py}.
+\textbf{Code.} Run \code{python src/analysis.py}, then
+\code{python src/hole\_detection.py}.
 
 %----------------------------------------------------------------------
-\section{Step 1 --- Clean circle vs clean disk}
+\section{S1: Zero noise}
 %----------------------------------------------------------------------
 
-Compute diagrams for both shapes with $\sigma=0$.
+Compute persistent homology diagrams for both circle and disk with no noise ($\sigma=0$).
 
 The circle produces one dominant $H_1$ bar.
 The disk produces only short $H_1$ bars.
@@ -85,25 +89,24 @@ With finite $n$ the circle bar is below $\sqrt3$; that is expected.
 \end{figure}
 
 %----------------------------------------------------------------------
-\section{Step 2 --- Effect of Gaussian noise}
+\section{S2: Variable noise}
 %----------------------------------------------------------------------
 
-Repeat with the same seeds at several noise levels $\sigma$.
+Repeat with the same seeds at several noise levels~$\sigma$, and record the
+longest $H_1$ lifetime for each cloud.
 
-As $\sigma$ increases, the circle's longest $H_1$ decreases and approaches the
-disk.
-At low and moderate $\sigma$ the circle still has larger persistence in every
-paired seed.
-At high $\sigma$ (order of the radius) the two scores are similar and the
-ordering is no longer reliable.
+As~$\sigma$ grows, the circle score falls toward the disk score. At low and
+moderate noise the circle remains larger in every paired seed. Once~$\sigma$
+is comparable to the radius, the two scores are close and the ordering is no
+longer reliable.
 
-Both scores can increase again at the highest $\sigma$.
-That is not return of the geometric hole: after normalising by RMS radius the
-increase often disappears, and bottleneck distance to the clean circle saturates
-near half the clean persistence (cost of matching a feature to the diagonal).
+At the highest~$\sigma$ both scores can rise again. That rebound is mostly
+scale, not recovery of the circle hole: after dividing by RMS radius the rise
+often disappears, and bottleneck distance to the clean circle stays near half
+the clean persistence---the cost of matching a lost feature to the diagonal.
 
-Conclusion of this step: longest $H_1$ is stable under mild noise and fails when
-noise fills the hole.
+So longest $H_1$ is stable under mild noise and fails once noise fills the
+hole.
 
 \begin{figure}[H]
 \centering
@@ -118,31 +121,31 @@ noise fills the hole.
 \end{figure}
 
 %----------------------------------------------------------------------
-\section{Step 3 --- Sample size}
+\section{S3: Sample size}
 %----------------------------------------------------------------------
 
-Fix mild noise and vary $n$.
+Fix mild noise ($\sigma=0.1$) and vary the sample size $n$.
 
-Larger $n$ increases and stabilises the circle's longest $H_1$ (smaller gaps on
-the ring $\Rightarrow$ earlier birth).
-Disk persistence stays short.
-Ripser runtime increases with $n$.
+Increase $n$ and record the longest $H_1$ lifetime for each cloud.
+As $n$ grows, the circle score increases and stabilises.
+The disk score remains short.
+The runtime increases with $n$.
 
-So denser sampling strengthens the true loop without creating a false disk loop.
+So denser sampling strengthens the circle signal without creating a competing disk signal.
 
 %----------------------------------------------------------------------
-\section{Step 4 --- Detection with controlled FPR}
+\section{S4: Detection with controlled FPR}
 %----------------------------------------------------------------------
 
 Paired comparisons do not define a classifier on a new cloud.
-For detection: for each $(n,\sigma)$,
+For detection, for each $(n,\sigma)$,
 \begin{enumerate}
 \item draw many disk scores (null);
-\item set threshold to an upper order statistic targeting false-positive rate
-      $\alpha\approx5\%$ under exchangeability with that null;
+\item set a threshold to an upper order statistic targeting a false-positive rate
+      of $\alpha\approx5\%$ under exchangeability with that null;
 \item test independent disks (empirical FPR) and circles (detection rate).
 \end{enumerate}
-Also report ROC-AUC on raw scores (threshold-free ranking).
+Also report the ROC-AUC on raw scores (threshold-free ranking).
 
 At low $\sigma$, detection is high and FPR stays near the nominal level.
 At intermediate $\sigma$, detection depends on $n$: too few points and many
